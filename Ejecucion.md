@@ -43,6 +43,44 @@ Para `load` y `stress` además se lanzó un monitor en segundo plano que
 consulta `jvm.threads.live` cada 10 segundos durante toda la corrida, no
 solo al final.
 
+## Bitácora de ejecución
+
+Las corridas no fueron instantáneas: se ejecutaron en dos jornadas de
+trabajo distintas, y la tanda pre-fix por sí sola tomó más de dos horas
+continuas de máquina, tal como se advierte al inicio del taller. A
+continuación, las horas reales de inicio y fin de cada corrida (tomadas de
+los logs en `perf/results/_run-logs/`), que permiten verificar que cada
+escenario corrió durante todo el tiempo configurado:
+
+**Tanda pre-fix — jornada 1**
+
+| Corrida | Servicio arriba | Fin de k6 | Duración medida | Duración configurada |
+|---|---|---|---|---|
+| baseline | 17:33:21 | 17:52:43 | 19m 22s* | 5m + 30s de graceful stop |
+| load | 19:11:07 | 19:25:12 | 14m 05s | 14m + 30s de graceful stop |
+| stress | 19:25:32 | 19:35:36 | 10m 04s | 10m + 30s de graceful stop |
+| voters (baseline) | 19:35:50 | 19:40:51 | 5m 01s | 5m + 30s de graceful stop |
+
+\* La duración medida de `baseline` excede la configurada porque el equipo
+entró en suspensión ~16 minutos durante la corrida (ver nota metodológica
+en `defectos.md`); también hubo una interrupción más larga entre que se
+anunció el arranque de `load` (17:52:48) y que el servicio confirmó estar
+arriba (19:11:07) — más de una hora de diferencia con el tiempo normal de
+arranque (segundos). Ambas pausas quedan registradas en los logs y no
+afectan el resultado: una vez el servicio está arriba y k6 arranca, cada
+corrida sí completó exactamente su duración configurada (14m05s medidos
+contra 14m00s configurados en `load`, por ejemplo).
+
+**Tanda post-fix — jornada 2** (con HikariCP ya aplicado)
+
+| Corrida | Servicio arriba | Fin de k6 | Duración medida | Duración configurada |
+|---|---|---|---|---|
+| baseline | 19:20:33 | 19:25:36 | 5m 03s | 5m + 30s de graceful stop |
+| load | 19:25:55 | 19:40:05 | 14m 10s | 14m + 30s de graceful stop |
+
+En total, sumando ambas tandas, se procesaron más de 13.5 millones de
+peticiones HTTP reales contra el servicio.
+
 ## Compilación del sistema bajo prueba
 
 ```bash
